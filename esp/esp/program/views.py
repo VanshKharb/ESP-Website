@@ -797,6 +797,35 @@ def submit_transaction(request):
 
 @transaction.atomic
 def _submit_transaction(request, log_record):
+    import hmac
+    import hashlib
+    import base64
+    from django.conf import settings
+    from esp.accounting import ReconciliationError
+    
+    expected_hmac = getattr(settings, 'CYBERSOURCE_CONFIG', {}).get('secret_key', '')
+    if expected_hmac:
+        provided_signature = request.POST.get('signature', '')
+        signed_field_names = request.POST.get('signed_field_names', '')
+        
+        if not provided_signature or not signed_field_names:
+            raise ReconciliationError("Missing Cybersource Signature Fields")
+            
+        data = []
+        for field in signed_field_names.split(','):
+            data.append(field + "=" + request.POST.get(field, ''))
+        data_str = ','.join(data)
+        
+        mac = hmac.new(
+            expected_hmac.encode('utf-8'),
+            data_str.encode('utf-8'),
+            hashlib.sha256
+        )
+        calculated_signature = base64.b64encode(mac.digest()).decode('utf-8')
+        
+        if not hmac.compare_digest(provided_signature, calculated_signature):
+            raise ReconciliationError("Invalid Cybersource Signature")
+
     decision = request.POST['decision']
     if decision == "ACCEPT":
         # Handle payment

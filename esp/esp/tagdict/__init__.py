@@ -1100,6 +1100,13 @@ all_program_tags = {
         'category': 'learn',
         'is_setting': True,
     },
+    'formstack_handshakekey': {
+        'is_boolean': False,
+        'help_text': 'Formstack API Handshake Key to secure the webhook postback requests from malicious forging',
+        'default': None,
+        'category': 'learn',
+        'is_setting': True,
+    },
     'autoscheduler_constraint_overrides': {
         'is_boolean': False,
         'help_text': 'See the autoscheduler module for details',

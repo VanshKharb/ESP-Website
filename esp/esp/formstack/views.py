@@ -10,7 +10,23 @@ def formstack_webhook(request):
         form_id = data.pop('FormID')
         submission_id = data.pop('UniqueID')
         handshake_key = data.pop('HandshakeKey', None)
-        # TODO: verify handshake key
+        
+        from esp.application.models import FormstackAppSettings
+        from esp.tagdict.models import Tag
+        from django.http import HttpResponseForbidden
+
+        is_valid = False
+        settings_qs = FormstackAppSettings.objects.filter(form_id=form_id)
+        
+        for app_settings in settings_qs:
+            expected_key = Tag.getProgramTag('formstack_handshakekey', app_settings.program)
+            if expected_key and handshake_key == expected_key:
+                is_valid = True
+                break
+                
+        if not is_valid and settings_qs.exists():
+            return HttpResponseForbidden("Invalid HandshakeKey")
+
         formstack_post_signal.send(sender=None, form_id=form_id, submission_id=submission_id, fields=data)
         return HttpResponse()
     else:
